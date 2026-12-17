@@ -1,0 +1,24 @@
+# Installation (EN LIGNE, une seule fois) : téléchargement du modèle d'IA dans le volume partagé.
+#   docker compose -f docker-compose.installation.yml --env-file .env run --rm modeles
+# Les images se téléchargent par `docker compose --env-file .env --profile verification pull` et `build`.
+# Seul ce compose a un accès sortant ; il ne lit aucun bail.
+name: bail-ia-installation
+
+services:
+  modeles:
+    image: ollama/ollama:${OLLAMA_VERSION:?Compléter .env}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve >/dev/null 2>&1 &
+        sleep 3
+        for m in $$MODELES; do echo "== $$m"; ollama pull "$$m" || exit 1; done
+        ollama list
+    environment:
+      MODELES: ${MODELES:?Compléter .env}
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  ollama:
+    name: bail_ia_ollama

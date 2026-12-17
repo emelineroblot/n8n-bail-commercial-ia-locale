@@ -1,0 +1,28 @@
+{
+  "cabinet": "Cabinet Exemple",
+  "duree_min_annees": 9,
+  "indices_autorises": [
+    "ILC",
+    "ILAT"
+  ],
+  "sens_indexation_attendu": "hausse et baisse",
+  "resiliation_triennale_requise": true,
+  "clause_resolutoire_min_jours": 30,
+  "depot_max_mois_loyer": 3,
+  "gravites": {
+    "duree": "grave",
+    "indice": "à surveiller",
+    "sens_indexation": "grave",
+    "resiliation_triennale": "grave",
+    "clause_resolutoire": "grave",
+    "depot_garantie": "à surveiller"
+  },
+  "explications": {
+    "duree": "Durée inférieure à neuf ans : le statut des baux commerciaux impose une durée d'au moins neuf ans (art. L. 145-4 du Code de commerce), sauf bail dérogatoire.",
+    "indice": "Indice différent de l'ILC ou de l'ILAT retenus par le cabinet : vérifier qu'il est en relation avec l'activité du preneur.",
+    "sens_indexation": "L'indexation ne joue qu'à la hausse : une telle clause est réputée non écrite selon la jurisprudence de la Cour de cassation (3e chambre civile).",
+    "resiliation_triennale": "Le preneur renonce à la résiliation triennale : la renonciation n'est admise que pour certains baux (durée supérieure à neuf ans, locaux monovalents, bureaux, stockage), art. L. 145-4.",
+    "clause_resolutoire": "Délai inférieur à un mois après commandement : l'article L. 145-41 du Code de commerce impose un délai d'un mois.",
+    "depot_garantie": "Dépôt de garantie supérieur au plafond de trois mois de loyer retenu par le cabinet ; au-delà de deux termes, les sommes versées d'avance produisent intérêt (art. L. 145-40)."
+  }
+}

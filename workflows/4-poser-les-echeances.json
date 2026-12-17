@@ -1,0 +1,150 @@
+{
+  "name": "Bail commercial · 4 · Poser les échéances",
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "nodes": [
+    {
+      "id": "e3-01",
+      "name": "Bail à échéancer",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "e3-02",
+      "name": "Lire les valeurs du bail",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select $1::text as bail_id, $2::boolean as provisoire, coalesce((select json_object_agg(champ, coalesce(valeur_corrigee, valeur)) from champs where bail_id = $1), '{}'::json) as valeurs",
+        "options": {
+          "queryReplacement": "={{ [ $json.bail_id, $json.provisoire !== false ] }}"
+        }
+      }
+    },
+    {
+      "id": "e3-03",
+      "name": "Calculer les échéances",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Étape 4 - Calculer les échéances d'un bail commercial (déterministe, aucune IA).\n// Entrée : valeurs du bail (valeur corrigée par le juriste si elle existe, sinon valeur extraite).\n// Échéances : fins des périodes triennales, congé triennal du preneur (au moins six mois avant, art. L. 145-4),\n// fin du bail (et date limite de congé), indexations annuelles, révisions triennales (art. L. 145-38).\nconst bailId = $json.bail_id;\nconst provisoire = $json.provisoire !== false;\nconst v = $json.valeurs || {};\n\nfunction ajouterMois(iso, n) {\n  const [a, m, j] = iso.split('-').map(Number);\n  const total = (m - 1) + n;\n  const annee = a + Math.floor(total / 12), mois = ((total % 12) + 12) % 12;\n  const dernier = new Date(Date.UTC(annee, mois + 1, 0)).getUTCDate();\n  return new Date(Date.UTC(annee, mois, Math.min(j, dernier))).toISOString().slice(0, 10);\n}\nfunction veille(iso) {\n  const d = new Date(iso + 'T00:00:00Z');\n  d.setUTCDate(d.getUTCDate() - 1);\n  return d.toISOString().slice(0, 10);\n}\nfunction frDate(iso) {\n  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];\n  const [a, m, j] = iso.split('-').map(Number);\n  return (j === 1 ? '1er' : j) + ' ' + MOIS[m - 1] + ' ' + a;\n}\n\nconst effet = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(v.date_effet || '')) ? v.date_effet : null;\nconst duree = Number.isFinite(parseFloat(v.duree_annees)) ? Math.round(parseFloat(v.duree_annees)) : null;\nconst triennale = String(v.resiliation_triennale_preneur) === 'true';\nconst periodicite = v.indexation_periodicite || 'annuelle';\n\nconst ordinal = n => (n === 1 ? '1re' : n + 'e');\nconst lignes = [];\nfunction ajouter(type, date, libelle, rappel, limite) {\n  lignes.push({ type, date, date_limite_action: limite || null, libelle, rappel_jours: rappel });\n}\n\nif (effet && duree) {\n  const finBail = veille(ajouterMois(effet, duree * 12));\n  const nbTriennales = Math.min(2, Math.floor(duree / 3) - (duree % 3 === 0 ? 1 : 0));\n  for (let n = 1; n <= nbTriennales; n++) {\n    const fin = veille(ajouterMois(effet, 36 * n));\n    ajouter('fin_triennale_' + n, fin, 'Fin de la ' + ordinal(n) + ' période triennale', 60);\n    if (triennale) {\n      const limite = veille(ajouterMois(effet, 36 * n - 6));\n      ajouter('conge_triennal', fin, 'Congé triennal du preneur : à délivrer au plus tard le ' + frDate(limite), 30, limite);\n    }\n  }\n  ajouter('fin_bail', finBail, 'Fin du bail : congé ou demande de renouvellement au plus tard le '\n    + frDate(veille(ajouterMois(effet, duree * 12 - 6))), 90, veille(ajouterMois(effet, duree * 12 - 6)));\n  if (periodicite === 'annuelle') {\n    for (let n = 1; n < duree; n++) ajouter('indexation', ajouterMois(effet, 12 * n), 'Indexation annuelle du loyer (' + ordinal(n) + ' année)', 15);\n  }\n  for (let n = 1; 3 * n < duree; n++) ajouter('revision_triennale', ajouterMois(effet, 36 * n), 'Révision triennale du loyer possible (art. L. 145-38)', 30);\n}\n\nlignes.sort((a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type));\nconst echeances = lignes.map((e, i) => ({ echeance_id: bailId + '-H' + String(i + 1).padStart(2, '0'), provisoire, ...e }));\n\nreturn { json: { bail_id: bailId, provisoire, echeances, manque: !effet || !duree ? 'date d\\'effet ou durée absente' : null } };"
+      }
+    },
+    {
+      "id": "e3-04",
+      "name": "Effacer les échéances précédentes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "with d as (delete from echeances where bail_id = $1 returning 1) select count(*) as supprimees from d",
+        "options": {
+          "queryReplacement": "={{ [ $json.bail_id ] }}"
+        }
+      }
+    },
+    {
+      "id": "e3-05",
+      "name": "Enregistrer les échéances",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "with ins as (insert into echeances (echeance_id, bail_id, type, date, date_limite_action, libelle, rappel_jours, provisoire) select x.echeance_id, $1, x.type, x.date, x.date_limite_action, x.libelle, x.rappel_jours, x.provisoire from json_to_recordset($2::json) as x(echeance_id text, type text, date date, date_limite_action date, libelle text, rappel_jours int, provisoire boolean) returning 1) select $1::text as bail_id, (select count(*) from ins) as nb_echeances",
+        "options": {
+          "queryReplacement": "={{ [ $('Calculer les échéances').first().json.bail_id, JSON.stringify($('Calculer les échéances').first().json.echeances) ] }}"
+        }
+      }
+    },
+    {
+      "id": "note-4",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -80
+      ],
+      "parameters": {
+        "content": "## Étape 4 · Poser les échéances\n\n**Pas d'IA ici** : un calcul à partir de la date d'effet et de la durée. Fins des périodes triennales, congé (six mois avant), fin du bail, indexations, révisions triennales, chacune avec un rappel (90 jours avant la fin du bail, 15 avant une indexation…).\n\n**À régler** : l'accès Postgres.",
+        "height": 340,
+        "width": 1000,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "Bail à échéancer": {
+      "main": [
+        [
+          {
+            "node": "Lire les valeurs du bail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les valeurs du bail": {
+      "main": [
+        [
+          {
+            "node": "Calculer les échéances",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculer les échéances": {
+      "main": [
+        [
+          {
+            "node": "Effacer les échéances précédentes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Effacer les échéances précédentes": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer les échéances",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

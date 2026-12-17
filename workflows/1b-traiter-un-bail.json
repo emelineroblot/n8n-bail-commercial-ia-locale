@@ -1,0 +1,482 @@
+{
+  "name": "Bail commercial · 1b · Traiter un bail (enchaîne les étapes 2 à 4)",
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "nodes": [
+    {
+      "id": "t1-01",
+      "name": "Bail détecté",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "t1-02",
+      "name": "Demande de lecture",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Workflow 1b - Demande de lecture au workflow 2, avec la grille des 13 clauses (grille/schema-bail.json\n// du dépôt, recopiée ci-dessous). Le texte des pages est demandé en retour pour la comparaison (pas de second OCR).\nconst s = {\n  \"contexte\": \"bail commercial français (statut des baux commerciaux, articles L. 145-1 et suivants du Code de commerce)\",\n  \"schema\": [\n    {\n      \"nom\": \"bailleur\",\n      \"type\": \"texte\",\n      \"requis\": true,\n      \"description\": \"dénomination du bailleur (société ou noms des personnes physiques), sans adresse ni immatriculation\"\n    },\n    {\n      \"nom\": \"preneur\",\n      \"type\": \"texte\",\n      \"requis\": true,\n      \"description\": \"dénomination du preneur (locataire), sans adresse ni immatriculation\"\n    },\n    {\n      \"nom\": \"adresse_locaux\",\n      \"type\": \"texte\",\n      \"requis\": true,\n      \"description\": \"adresse des locaux loués : numéro, voie, code postal et ville\"\n    },\n    {\n      \"nom\": \"date_effet\",\n      \"type\": \"date\",\n      \"requis\": true,\n      \"description\": \"date de prise d'effet du bail\"\n    },\n    {\n      \"nom\": \"duree_annees\",\n      \"type\": \"nombre\",\n      \"requis\": true,\n      \"description\": \"durée du bail en années\"\n    },\n    {\n      \"nom\": \"loyer_annuel_ht\",\n      \"type\": \"montant\",\n      \"requis\": true,\n      \"description\": \"loyer annuel hors taxes et hors charges, en euros\"\n    },\n    {\n      \"nom\": \"indexation_indice\",\n      \"type\": \"choix\",\n      \"options\": [\n        \"ILC\",\n        \"ILAT\",\n        \"ICC\",\n        \"autre\"\n      ],\n      \"requis\": true,\n      \"description\": \"indice utilisé pour indexer le loyer\"\n    },\n    {\n      \"nom\": \"indexation_periodicite\",\n      \"type\": \"choix\",\n      \"options\": [\n        \"annuelle\",\n        \"triennale\",\n        \"autre\"\n      ],\n      \"requis\": false,\n      \"description\": \"fréquence de l'indexation du loyer\"\n    },\n    {\n      \"nom\": \"indexation_sens\",\n      \"type\": \"choix\",\n      \"options\": [\n        \"hausse et baisse\",\n        \"hausse seule\"\n      ],\n      \"requis\": false,\n      \"description\": \"l'indexation joue-t-elle dans les deux sens, ou seulement à la hausse\"\n    },\n    {\n      \"nom\": \"depot_garantie\",\n      \"type\": \"montant\",\n      \"requis\": true,\n      \"description\": \"montant du dépôt de garantie, en euros\"\n    },\n    {\n      \"nom\": \"destination\",\n      \"type\": \"texte\",\n      \"requis\": true,\n      \"description\": \"activité autorisée dans les locaux (destination des lieux)\"\n    },\n    {\n      \"nom\": \"clause_resolutoire_delai\",\n      \"type\": \"texte\",\n      \"requis\": true,\n      \"description\": \"délai entre le commandement resté infructueux et la résiliation de plein droit, écrit en chiffres : « 1 mois », « 15 jours »\"\n    },\n    {\n      \"nom\": \"resiliation_triennale_preneur\",\n      \"type\": \"booleen\",\n      \"requis\": true,\n      \"description\": \"true si le preneur peut donner congé à l'expiration de chaque période triennale, false s'il y renonce\"\n    }\n  ],\n  \"controles\": [\n    {\n      \"nom\": \"date_effet_plausible\",\n      \"type\": \"date_bornee\",\n      \"champ\": \"date_effet\",\n      \"min_jours\": -7300,\n      \"max_jours\": 730\n    }\n  ]\n};\nreturn {\n  json: {\n    chemin: $json.chemin, bail_id: $json.bail_id, renvoyer_texte: true,\n    contexte: s.contexte, schema: s.schema, controles: s.controles,\n  },\n};"
+      }
+    },
+    {
+      "id": "t1-03",
+      "name": "Lire et citer (workflow 2)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "t1-04",
+      "name": "Préparer l'enregistrement",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Workflow 1b - Préparer l'enregistrement de la lecture (workflow 2) (champs + en-tête du bail), ou de l'échec.\nconst demande = $('Bail détecté').first().json;\nconst r = $json;\nif (!r || !r.champs || r.error) {\n  return { json: { ok: false, bail_id: demande.bail_id, erreur: String((r && (r.error && (r.error.message || r.error))) || 'lecture impossible').slice(0, 500) } };\n}\n// Bailleur et preneur : la dénomination seule. Le modèle recopie souvent toute la comparution (forme, capital,\n// siège, RCS, représentant) : on coupe à la première virgule suivie d'un de ces éléments. La valeur gardée reste\n// un début de la valeur lue, donc toujours présente dans la citation vérifiée à l'étape 2.\nconst SUITE = /^,\\s*(soci[ée]t[ée]|entreprise\\s|au capital|dont le si[eè]ge|ayant son si[eè]ge|si[eè]ge social|demeurant|domicili|n[ée]e?\\s|immatricul|repr[ée]sent|SIREN|SIRET|RCS|pris en|agissant)/i;\nfunction denomination(t) {\n  for (let i = t.indexOf(','); i !== -1; i = t.indexOf(',', i + 1)) {\n    if (SUITE.test(t.slice(i))) return t.slice(0, i).trim();\n  }\n  return t;\n}\nconst PARTIES = ['bailleur', 'preneur'];\nconst champs = Object.entries(r.champs).map(([champ, c]) => ({\n  champ,\n  valeur: c.valeur === null || c.valeur === undefined ? null\n    : PARTIES.includes(champ) ? denomination(String(c.valeur)) : String(c.valeur),\n  page: c.page, citation: c.citation, trace_ok: c.trace_ok, requis: c.requis, statut: c.statut,\n}));\nconst m = r.mesures || {};\nreturn {\n  json: {\n    ok: r.lisible !== false,\n    bail_id: demande.bail_id,\n    erreur: r.lisible === false ? 'document illisible (aucun champ requis trouvé)' : null,\n    champs,\n    nb_pages: r.nb_pages, methode: r.methode, modele: r.modele, confiance: r.confiance,\n    duree_lecture_s: Math.round(((m.duree_lecture_s || 0) + (m.duree_llm_s || 0)) * 10) / 10,\n  },\n};"
+      }
+    },
+    {
+      "id": "t1-05",
+      "name": "Lecture réussie ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ok",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "t1-06",
+      "name": "Enregistrer la lecture",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "with c as (insert into champs (bail_id, champ, valeur, page, citation, trace_ok, requis, statut) select $1, x.champ, x.valeur, x.page, x.citation, x.trace_ok, coalesce(x.requis, false), x.statut from json_to_recordset($2::json) as x(champ text, valeur text, page int, citation text, trace_ok boolean, requis boolean, statut text) returning 1) update baux set nb_pages = $3, methode = $4, modele = $5, confiance = $6, duree_lecture_s = $7, lu_le = now() where bail_id = $1 returning bail_id, (select count(*) from c) as nb_champs",
+        "options": {
+          "queryReplacement": "={{ [ $json.bail_id, JSON.stringify($json.champs), $json.nb_pages, $json.methode, $json.modele, $json.confiance, $json.duree_lecture_s ] }}"
+        }
+      }
+    },
+    {
+      "id": "t1-07",
+      "name": "Demande de comparaison",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "const b1 = $('Lire et citer (workflow 2)').first().json;\nreturn { json: { bail_id: $json.bail_id, champs: b1.champs, pages: b1.pages || [], modele: b1.modele } };"
+      }
+    },
+    {
+      "id": "t1-08",
+      "name": "Comparer au modèle (workflow 3)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        200
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "t1-09",
+      "name": "Demande d'échéances",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "return { json: { bail_id: $('Bail détecté').first().json.bail_id, provisoire: true } };"
+      }
+    },
+    {
+      "id": "t1-10",
+      "name": "Poser les échéances (workflow 4)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1980,
+        200
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "t1-11",
+      "name": "Fiche prête à relire",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2200,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "update baux set statut = 'à relire', pret_le = now() where bail_id = $1 returning bail_id, statut, round(extract(epoch from pret_le - depose_le)::numeric, 1) as temps_synthese_s",
+        "options": {
+          "queryReplacement": "={{ [ $('Bail détecté').first().json.bail_id ] }}"
+        }
+      }
+    },
+    {
+      "id": "t1-12",
+      "name": "Marquer en erreur",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1100,
+        420
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "update baux set statut = 'erreur', erreur = $2, lu_le = now() where bail_id = $1 returning bail_id, statut",
+        "options": {
+          "queryReplacement": "={{ [ $json.bail_id, $json.erreur ] }}"
+        }
+      }
+    },
+    {
+      "id": "note-1b",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -80
+      ],
+      "parameters": {
+        "content": "## Workflow 1b · Traiter un bail\n\nEnchaîne les étapes : **2** lire et citer → enregistrement des 13 clauses → **3** comparer au modèle → **4** poser les échéances → fiche prête à relire.\n\nÉcrit ensuite dans `donnees/resultats/` la **fiche HTML** et l'**agenda .ics** (provisoires : l'avocat relit).\n\n**À régler** : l'accès Postgres, et les workflows 2, 3 et 4 dans les trois nœuds « Execute Workflow ».",
+        "height": 340,
+        "width": 1000,
+        "color": 4
+      }
+    },
+    {
+      "id": "t1-13",
+      "name": "Lire la fiche complète",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2420,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select b.bail_id, b.nom_fichier, b.nb_pages, b.methode, b.modele, round(extract(epoch from b.pret_le - b.depose_le)::numeric, 1) as temps_s, coalesce((select json_agg(json_build_object('champ', c.champ, 'valeur', coalesce(c.valeur_corrigee, c.valeur), 'page', coalesce(c.page_corrigee, c.page), 'citation', c.citation, 'statut', c.statut)) from champs c where c.bail_id = b.bail_id), '[]'::json) as champs, coalesce((select json_agg(json_build_object('source', e.source, 'clause', e.clause, 'gravite', e.gravite, 'explication', e.explication, 'valeur_bail', e.valeur_bail, 'page', e.page) order by e.ecart_id) from ecarts e where e.bail_id = b.bail_id), '[]'::json) as ecarts, coalesce((select json_agg(json_build_object('echeance_id', h.echeance_id, 'type', h.type, 'date', h.date, 'date_limite_action', h.date_limite_action, 'libelle', h.libelle, 'rappel_jours', h.rappel_jours) order by h.date, h.echeance_id) from echeances h where h.bail_id = b.bail_id), '[]'::json) as echeances from baux b where b.bail_id = $1",
+        "options": {
+          "queryReplacement": "={{ [ $('Bail détecté').first().json.bail_id ] }}"
+        }
+      }
+    },
+    {
+      "id": "t1-14",
+      "name": "Préparer la fiche et l'agenda",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Workflow 1b - Préparer la fiche à relire (page HTML) et l'agenda (.ics) d'un bail, sans aucun appel externe.\n// Entrée : une ligne « Lire la fiche complète » (bail, champs, écarts, échéances, lus dans Postgres).\n// Sortie : deux éléments {nom_fichier, contenu}, écrits ensuite dans donnees/resultats/.\nconst b = $input.first().json;\nconst champs = typeof b.champs === 'string' ? JSON.parse(b.champs) : (b.champs || []);\nconst ecarts = typeof b.ecarts === 'string' ? JSON.parse(b.ecarts) : (b.ecarts || []);\nconst echeances = typeof b.echeances === 'string' ? JSON.parse(b.echeances) : (b.echeances || []);\n\n// Les 13 clauses de la grille, dans l'ordre de la fiche, avec leur nom lisible.\nconst CLAUSES = [\n  ['bailleur', 'Bailleur'], ['preneur', 'Preneur'], ['adresse_locaux', 'Adresse des locaux'],\n  ['date_effet', \"Date d'effet\"], ['duree_annees', 'Durée (années)'], ['loyer_annuel_ht', 'Loyer annuel HT (€)'],\n  ['indexation_indice', \"Indice d'indexation\"], ['indexation_periodicite', \"Périodicité de l'indexation\"],\n  ['indexation_sens', \"Sens de l'indexation\"], ['depot_garantie', 'Dépôt de garantie (€)'],\n  ['destination', 'Destination des lieux'], ['clause_resolutoire_delai', 'Délai de la clause résolutoire'],\n  ['resiliation_triennale_preneur', 'Congé triennal du preneur'],\n];\nconst NOMS_ECARTS = {\n  duree: 'Durée', resiliation_triennale: 'Résiliation triennale', indexation: 'Indexation', charges: 'Charges',\n  depot_garantie: 'Dépôt de garantie', entretien_reparations: 'Entretien et réparations',\n  clause_resolutoire: 'Clause résolutoire', comparaison: 'Comparaison',\n};\nconst ORDRE_GRAVITE = { 'grave': 0, 'à surveiller': 1, 'info': 2 };\n\nconst h = s => String(s === null || s === undefined ? '' : s)\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];\nfunction frDate(iso) {\n  if (!/^\\d{4}-\\d{2}-\\d{2}/.test(String(iso || ''))) return iso || '';\n  const [a, m, j] = String(iso).slice(0, 10).split('-').map(Number);\n  return (j === 1 ? '1er' : j) + ' ' + MOIS[m - 1] + ' ' + a;\n}\nfunction affiche(nom, v) {\n  if (v === null || v === undefined || v === '') return '';\n  if (nom === 'date_effet') return frDate(v);\n  if (nom === 'resiliation_triennale_preneur') return v === 'true' ? 'oui, à chaque période de trois ans' : v === 'false' ? 'non : le preneur y renonce' : v;\n  if (nom === 'loyer_annuel_ht' || nom === 'depot_garantie') {\n    const n = parseFloat(v);\n    return isNaN(n) ? v : n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' €';\n  }\n  return v;\n}\n\nconst parNom = Object.fromEntries(champs.map(c => [c.champ, c]));\nconst valeur = nom => (parNom[nom] ? parNom[nom].valeur : null);\nconst titre = [valeur('preneur'), valeur('adresse_locaux')].filter(Boolean).join(' · ') || b.nom_fichier;\nconst aVerifier = champs.filter(c => c.statut === 'à vérifier').length;\nconst tries = [...ecarts].sort((x, y) => (ORDRE_GRAVITE[x.gravite] ?? 3) - (ORDRE_GRAVITE[y.gravite] ?? 3)\n  || String(x.clause).localeCompare(String(y.clause)));\n\nconst lignesClauses = CLAUSES.map(([nom, libelle]) => {\n  const c = parNom[nom] || {};\n  const statut = c.statut === 'à vérifier' ? '<span class=\"pastille orange\">à vérifier</span>' : '<span class=\"pastille vert\">relevée</span>';\n  return '<tr><th>' + h(libelle) + '</th><td>' + h(affiche(nom, c.valeur)) + '</td><td class=\"page\">'\n    + (c.page ? 'p. ' + h(c.page) : '') + '</td><td class=\"citation\">' + (c.citation ? '« ' + h(c.citation) + ' »' : '')\n    + '</td><td>' + statut + '</td></tr>';\n}).join('\\n');\n\nconst lignesEcarts = tries.length ? tries.map(e => '<tr><td><span class=\"pastille ' + (e.gravite === 'grave' ? 'rouge' : e.gravite === 'info' ? 'gris' : 'orange') + '\">'\n  + h(e.gravite) + '</span></td><th>' + h(NOMS_ECARTS[e.clause] || e.clause) + '</th><td>' + h(e.explication)\n  + (e.valeur_bail ? '<div class=\"citation\">Dans le bail : « ' + h(e.valeur_bail) + ' »</div>' : '')\n  + '</td><td class=\"page\">' + (e.page ? 'p. ' + h(e.page) : '') + '</td><td>' + (e.source === 'règle' ? 'règle du cabinet' : 'second regard de l\\'IA') + '</td></tr>').join('\\n')\n  : '<tr><td colspan=\"5\">Aucun écart relevé par les règles du cabinet ni par la comparaison au modèle.</td></tr>';\n\nconst lignesEcheances = echeances.length ? echeances.map(e => '<tr><td>' + h(frDate(e.date)) + '</td><td>' + h(e.libelle)\n  + '</td><td>' + (e.date_limite_action ? h(frDate(e.date_limite_action)) : '') + '</td><td>' + h(e.rappel_jours) + ' jours avant</td></tr>').join('\\n')\n  : '<tr><td colspan=\"4\">Aucune échéance calculée : la date d\\'effet ou la durée manque.</td></tr>';\n\nconst html = `<!DOCTYPE html>\n<html lang=\"fr\"><head><meta charset=\"utf-8\"><title>${h(b.bail_id)} · ${h(titre)}</title>\n<style>\nbody{font-family:Georgia,'Times New Roman',serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#1d1d1d;line-height:1.45}\nh1{font-size:1.5em;margin-bottom:4px}h2{font-size:1.15em;margin-top:28px;border-bottom:1px solid #ccc;padding-bottom:4px}\n.meta{color:#555;font-size:.9em}.avertissement{background:#fff4e5;border-left:4px solid #e8912d;padding:8px 12px;margin:16px 0;font-size:.92em}\ntable{border-collapse:collapse;width:100%;font-size:.92em}th,td{border-bottom:1px solid #e3e3e3;padding:6px 8px;text-align:left;vertical-align:top}\nth{font-weight:600;white-space:nowrap}.page{white-space:nowrap;color:#444}.citation{font-style:italic;color:#444}\n.pastille{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.85em;color:#fff;white-space:nowrap}\n.rouge{background:#c62828}.orange{background:#e8912d}.vert{background:#2e7d32}.gris{background:#777}\n@media print{body{margin:0}.avertissement{break-inside:avoid}}\n</style></head><body>\n<h1>Fiche de relecture · ${h(titre)}</h1>\n<div class=\"meta\">${h(b.bail_id)} · fichier ${h(b.nom_fichier)} · ${h(b.nb_pages)} pages, lecture ${h(b.methode)} · modèle ${h(b.modele)} · fiche prête en ${h(b.temps_s)} s</div>\n<div class=\"avertissement\"><strong>Projet à relire.</strong> Cette fiche est une aide à la relecture préparée par une IA locale ; elle ne vaut pas conseil juridique. Chaque valeur renvoie à sa page et à la phrase du bail : vérifiez-les dans le document. L'avocat valide.${aVerifier ? ' <strong>' + aVerifier + ' clause(s) à vérifier</strong> : la valeur n\\'a pas été retrouvée telle quelle dans le bail.' : ''}</div>\n<h2>Écarts au modèle du cabinet (${tries.length})</h2>\n<table><tr><th>Gravité</th><th>Clause</th><th>Ce qui diffère</th><th>Page</th><th>Source</th></tr>\n${lignesEcarts}\n</table>\n<h2>Les 13 clauses relevées</h2>\n<table><tr><th>Clause</th><th>Valeur</th><th>Page</th><th>La phrase du bail, mot pour mot</th><th>Statut</th></tr>\n${lignesClauses}\n</table>\n<h2>Échéances (provisoires, à vérifier avant de les importer dans l'agenda)</h2>\n<table><tr><th>Date</th><th>Échéance</th><th>Date limite d'action</th><th>Rappel</th></tr>\n${lignesEcheances}\n</table>\n<p class=\"meta\">Agenda : fichier ${h(b.bail_id)}-echeances.ics, à importer dans votre logiciel d'agenda après relecture.</p>\n</body></html>\n`;\n\n// --- Agenda (.ics, RFC 5545) : un événement par échéance, posé à la date limite d'action quand il y en a une ---\nconst esc = s => String(s || '').replace(/\\\\/g, '\\\\\\\\').replace(/;/g, '\\\\;').replace(/,/g, '\\\\,').replace(/\\r?\\n/g, '\\\\n');\nconst octets = car => { const c = car.codePointAt(0); return c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; };\nfunction plier(ligne) {\n  // Lignes de 75 octets au plus, suites précédées d'une espace.\n  if ([...ligne].reduce((n, car) => n + octets(car), 0) <= 75) return ligne;\n  const morceaux = [];\n  let courant = '', taille = 0, max = 75;\n  for (const car of ligne) {\n    const t = octets(car);\n    if (taille + t > max) { morceaux.push(courant); courant = ''; taille = 0; max = 74; }\n    courant += car; taille += t;\n  }\n  morceaux.push(courant);\n  return morceaux.join('\\r\\n ');\n}\nconst jour = iso => String(iso).slice(0, 10).replace(/-/g, '');\nfunction lendemain(iso) {\n  const d = new Date(String(iso).slice(0, 10) + 'T00:00:00Z');\n  d.setUTCDate(d.getUTCDate() + 1);\n  return d.toISOString().slice(0, 10);\n}\nconst horodatage = new Date().toISOString().replace(/[-:]/g, '').replace(/\\.\\d{3}/, '');\nconst qui = valeur('preneur') || b.nom_fichier;\nconst ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kit bail commercial IA locale//FR', 'CALSCALE:GREGORIAN'];\nfor (const e of echeances) {\n  const date = e.date_limite_action || e.date;\n  ics.push('BEGIN:VEVENT', 'UID:' + e.echeance_id + '@bail-ia.local', 'DTSTAMP:' + horodatage,\n    'DTSTART;VALUE=DATE:' + jour(date), 'DTEND;VALUE=DATE:' + jour(lendemain(date)),\n    'SUMMARY:' + esc('[provisoire] ' + qui + ' : ' + e.libelle),\n    'DESCRIPTION:' + esc('Bail ' + b.bail_id + ' (' + b.nom_fichier + '). Échéance : ' + frDate(e.date)\n      + (e.date_limite_action ? '. Date limite d\\'action : ' + frDate(e.date_limite_action) : '')\n      + '. Calculée à partir de la date d\\'effet et de la durée relevées : à vérifier sur la fiche.'),\n    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(e.libelle), 'TRIGGER:-P' + (parseInt(e.rappel_jours, 10) || 30) + 'D', 'END:VALARM',\n    'END:VEVENT');\n}\nics.push('END:VCALENDAR');\n\nreturn [\n  { json: { nom_fichier: b.bail_id + '-fiche.html', contenu: html }, pairedItem: { item: 0 } },\n  { json: { nom_fichier: b.bail_id + '-echeances.ics', contenu: ics.map(plier).join('\\r\\n') + '\\r\\n' }, pairedItem: { item: 0 } },\n];"
+      }
+    },
+    {
+      "id": "t1-15",
+      "name": "En fichier",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2860,
+        200
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "contenu",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "={{ $json.nom_fichier }}",
+          "encoding": "utf8"
+        }
+      }
+    },
+    {
+      "id": "t1-16",
+      "name": "Écrire dans donnees/resultats",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        3080,
+        200
+      ],
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/donnees/resultats/{{ $('Préparer la fiche et l\\'agenda').item.json.nom_fichier }}",
+        "dataPropertyName": "data",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Bail détecté": {
+      "main": [
+        [
+          {
+            "node": "Demande de lecture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demande de lecture": {
+      "main": [
+        [
+          {
+            "node": "Lire et citer (workflow 2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire et citer (workflow 2)": {
+      "main": [
+        [
+          {
+            "node": "Préparer l'enregistrement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer l'enregistrement": {
+      "main": [
+        [
+          {
+            "node": "Lecture réussie ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lecture réussie ?": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer la lecture",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marquer en erreur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enregistrer la lecture": {
+      "main": [
+        [
+          {
+            "node": "Demande de comparaison",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demande de comparaison": {
+      "main": [
+        [
+          {
+            "node": "Comparer au modèle (workflow 3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comparer au modèle (workflow 3)": {
+      "main": [
+        [
+          {
+            "node": "Demande d'échéances",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demande d'échéances": {
+      "main": [
+        [
+          {
+            "node": "Poser les échéances (workflow 4)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poser les échéances (workflow 4)": {
+      "main": [
+        [
+          {
+            "node": "Fiche prête à relire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fiche prête à relire": {
+      "main": [
+        [
+          {
+            "node": "Lire la fiche complète",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire la fiche complète": {
+      "main": [
+        [
+          {
+            "node": "Préparer la fiche et l'agenda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer la fiche et l'agenda": {
+      "main": [
+        [
+          {
+            "node": "En fichier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "En fichier": {
+      "main": [
+        [
+          {
+            "node": "Écrire dans donnees/resultats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "contexte": "bail commercial français (statut des baux commerciaux, articles L. 145-1 et suivants du Code de commerce)",
+  "schema": [
+    {
+      "nom": "bailleur",
+      "type": "texte",
+      "requis": true,
+      "description": "dénomination du bailleur (société ou noms des personnes physiques), sans adresse ni immatriculation"
+    },
+    {
+      "nom": "preneur",
+      "type": "texte",
+      "requis": true,
+      "description": "dénomination du preneur (locataire), sans adresse ni immatriculation"
+    },
+    {
+      "nom": "adresse_locaux",
+      "type": "texte",
+      "requis": true,
+      "description": "adresse des locaux loués : numéro, voie, code postal et ville"
+    },
+    {
+      "nom": "date_effet",
+      "type": "date",
+      "requis": true,
+      "description": "date de prise d'effet du bail"
+    },
+    {
+      "nom": "duree_annees",
+      "type": "nombre",
+      "requis": true,
+      "description": "durée du bail en années"
+    },
+    {
+      "nom": "loyer_annuel_ht",
+      "type": "montant",
+      "requis": true,
+      "description": "loyer annuel hors taxes et hors charges, en euros"
+    },
+    {
+      "nom": "indexation_indice",
+      "type": "choix",
+      "options": [
+        "ILC",
+        "ILAT",
+        "ICC",
+        "autre"
+      ],
+      "requis": true,
+      "description": "indice utilisé pour indexer le loyer"
+    },
+    {
+      "nom": "indexation_periodicite",
+      "type": "choix",
+      "options": [
+        "annuelle",
+        "triennale",
+        "autre"
+      ],
+      "requis": false,
+      "description": "fréquence de l'indexation du loyer"
+    },
+    {
+      "nom": "indexation_sens",
+      "type": "choix",
+      "options": [
+        "hausse et baisse",
+        "hausse seule"
+      ],
+      "requis": false,
+      "description": "l'indexation joue-t-elle dans les deux sens, ou seulement à la hausse"
+    },
+    {
+      "nom": "depot_garantie",
+      "type": "montant",
+      "requis": true,
+      "description": "montant du dépôt de garantie, en euros"
+    },
+    {
+      "nom": "destination",
+      "type": "texte",
+      "requis": true,
+      "description": "activité autorisée dans les locaux (destination des lieux)"
+    },
+    {
+      "nom": "clause_resolutoire_delai",
+      "type": "texte",
+      "requis": true,
+      "description": "délai entre le commandement resté infructueux et la résiliation de plein droit, écrit en chiffres : « 1 mois », « 15 jours »"
+    },
+    {
+      "nom": "resiliation_triennale_preneur",
+      "type": "booleen",
+      "requis": true,
+      "description": "true si le preneur peut donner congé à l'expiration de chaque période triennale, false s'il y renonce"
+    }
+  ],
+  "controles": [
+    {
+      "nom": "date_effet_plausible",
+      "type": "date_bornee",
+      "champ": "date_effet",
+      "min_jours": -7300,
+      "max_jours": 730
+    }
+  ]
+}

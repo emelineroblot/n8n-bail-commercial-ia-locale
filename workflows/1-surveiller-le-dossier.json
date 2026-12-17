@@ -1,0 +1,215 @@
+{
+  "name": "Bail commercial · 1 · Surveiller le dossier",
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": true
+  },
+  "nodes": [
+    {
+      "id": "r1-01",
+      "name": "Toutes les 10 secondes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 10
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "r1-02",
+      "name": "Lister le dossier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://lecteur:8000/depot",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "r1-03",
+      "name": "Baux déjà connus",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select coalesce(json_agg(empreinte), '[]'::json) as connues, count(*) filter (where statut = 'en lecture' and depose_le > now() - interval '15 minutes') as en_lecture from baux",
+        "options": {}
+      }
+    },
+    {
+      "id": "r1-04",
+      "name": "Choisir un nouveau bail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Étape 1 - Choisir au plus un nouveau bail à traiter (un à la fois : le GPU traite une demande après l'autre,\n// et le temps de synthèse affiché reste honnête).\n// Ignoré : fichier en cours de copie, empreinte déjà connue (bail déjà traité), ou un bail encore en lecture.\nconst fichiers = ($('Lister le dossier').first().json.fichiers) || [];\nconst etat = $input.first().json;\nconst connues = new Set(etat.connues || []);\nif (etat.en_lecture > 0) return [];\nconst nouveau = fichiers.find(f => !f.en_cours && !connues.has(f.empreinte));\nreturn nouveau ? [{ json: nouveau }] : [];"
+      }
+    },
+    {
+      "id": "r1-05",
+      "name": "Enregistrer le bail détecté",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into baux (bail_id, nom_fichier, empreinte, statut) values ('B' || lpad(nextval('bail_seq')::text, 3, '0'), $1, $2, 'en lecture') on conflict (empreinte) do nothing returning bail_id, nom_fichier, depose_le",
+        "options": {
+          "queryReplacement": "={{ [ $json.nom_fichier, $json.empreinte ] }}"
+        }
+      }
+    },
+    {
+      "id": "r1-06",
+      "name": "Demande de traitement",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "return { json: { bail_id: $json.bail_id, nom_fichier: $json.nom_fichier, chemin: $('Choisir un nouveau bail').first().json.chemin } };"
+      }
+    },
+    {
+      "id": "r1-07",
+      "name": "Traiter le bail (workflow 1b)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "note-1",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -80
+      ],
+      "parameters": {
+        "content": "## Étape 1 · Surveiller le dossier\n\nToutes les **10 secondes**, le lecteur local liste les PDF de `donnees/depot/` avec leur **empreinte** (un numéro unique tiré du contenu) : un bail déjà lu, même renommé, n'est pas relu.\n\n**Un bail à la fois** : rien n'est lancé tant qu'un autre est en lecture.\n\n**À régler** : l'accès Postgres dans les 2 nœuds Postgres, et le workflow 1b dans « Traiter le bail ». À publier en dernier.",
+        "height": 340,
+        "width": 1000,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "Toutes les 10 secondes": {
+      "main": [
+        [
+          {
+            "node": "Lister le dossier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lister le dossier": {
+      "main": [
+        [
+          {
+            "node": "Baux déjà connus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baux déjà connus": {
+      "main": [
+        [
+          {
+            "node": "Choisir un nouveau bail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choisir un nouveau bail": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer le bail détecté",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enregistrer le bail détecté": {
+      "main": [
+        [
+          {
+            "node": "Demande de traitement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demande de traitement": {
+      "main": [
+        [
+          {
+            "node": "Traiter le bail (workflow 1b)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

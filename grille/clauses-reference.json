@@ -1,0 +1,44 @@
+[
+  {
+    "clause": "duree",
+    "titre": "Durée",
+    "texte": "Le présent bail est consenti et accepté pour une durée de neuf années entières et consécutives qui commenceront à courir le [date de prise d'effet] pour se terminer le [date d'expiration]. Le bail est soumis aux dispositions des articles L. 145-1 et suivants du Code de commerce et des articles R. 145-1 et suivants du même code, relatifs au statut des baux commerciaux.",
+    "variantes_admises": "toute durée d'au moins neuf ans."
+  },
+  {
+    "clause": "resiliation_triennale",
+    "titre": "Faculté de résiliation triennale",
+    "texte": "Conformément aux dispositions de l'article L. 145-4 du Code de commerce, le Preneur aura la faculté de donner congé à l'expiration de chaque période triennale, au moins six mois à l'avance, par lettre recommandée avec demande d'avis de réception ou par acte extrajudiciaire. Le Bailleur ne pourra donner congé à l'expiration d'une période triennale que dans les cas prévus aux articles L. 145-18, L. 145-21, L. 145-23-1 et L. 145-24 du même code.",
+    "variantes_admises": null
+  },
+  {
+    "clause": "indexation",
+    "titre": "Indexation du loyer",
+    "texte": "Le loyer sera indexé de plein droit, sans formalité ni demande préalable, chaque année à la date anniversaire de la prise d'effet du bail, en fonction de la variation de l'indice des loyers commerciaux (ILC) publié trimestriellement par l'INSEE. L'indice de base retenu est celui du [trimestre de référence]. L'indice de comparaison sera celui du même trimestre de l'année suivante, et ainsi de suite d'année en année. L'indexation jouera aussi bien à la hausse qu'à la baisse. Le défaut de publication de l'indice n'empêchera pas l'indexation : il sera alors fait application de l'indice qui lui sera substitué.",
+    "variantes_admises": "indice des loyers des activités tertiaires (ILAT) au lieu de l'ILC, pour des bureaux ou des activités tertiaires ; indexation trimestrielle ou annuelle."
+  },
+  {
+    "clause": "charges",
+    "titre": "Charges, impôts et taxes",
+    "texte": "Le Preneur remboursera au Bailleur, en sus du loyer, sa quote-part des charges, impôts, taxes et redevances afférents aux locaux loués, selon l'inventaire précis et limitatif annexé au présent bail conformément à l'article L. 145-40-2 du Code de commerce. Ne pourront être imputés au Preneur les dépenses relatives aux grosses réparations mentionnées à l'article 606 du Code civil, ni les honoraires de gestion des loyers, ni les impôts dont le redevable légal est le Bailleur, à l'exception de la taxe foncière et des taxes additionnelles. Ces sommes seront payables par provisions, en même temps que le loyer, et feront l'objet d'une régularisation annuelle adressée au Preneur au plus tard le 30 septembre de l'année suivante.",
+    "variantes_admises": null
+  },
+  {
+    "clause": "depot_garantie",
+    "titre": "Dépôt de garantie",
+    "texte": "Le Preneur verse ce jour au Bailleur, qui le reconnaît, la somme de [montant] euros, représentant trois mois de loyer hors taxes, à titre de dépôt de garantie de l'exécution des obligations lui incombant au titre du présent bail. Il sera restitué au Preneur en fin de bail, dans un délai de trois mois suivant la remise des clés, déduction faite des sommes restant dues au Bailleur.",
+    "variantes_admises": "tout montant ne dépassant pas trois mois de loyer hors taxes ; un dépôt non productif d'intérêts et qui suit les variations du loyer."
+  },
+  {
+    "clause": "entretien_reparations",
+    "titre": "Entretien et réparations",
+    "texte": "Le Preneur entretiendra les lieux loués en bon état de réparations locatives et d'entretien pendant toute la durée du bail et les rendra en fin de jouissance en bon état. Le Bailleur conservera à sa charge les grosses réparations telles que définies à l'article 606 du Code civil, ainsi que les travaux de mise en conformité de l'immeuble qui ne résultent pas de l'activité du Preneur.",
+    "variantes_admises": null
+  },
+  {
+    "clause": "clause_resolutoire",
+    "titre": "Clause résolutoire",
+    "texte": "À défaut de paiement à son échéance d'un seul terme de loyer, des charges ou des accessoires, ou en cas d'inexécution de l'une quelconque des clauses du présent bail, et un mois après un commandement de payer ou une sommation d'exécuter demeuré infructueux, le présent bail sera résilié de plein droit si bon semble au Bailleur, sans qu'il soit besoin de remplir aucune formalité judiciaire. L'expulsion du Preneur pourra alors être ordonnée par simple ordonnance de référé, sans préjudice de tous dommages et intérêts.",
+    "variantes_admises": null
+  }
+]

@@ -1,0 +1,14 @@
+.claude/
+CLAUDE.md
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+__pycache__/
+
+# Baux déposés et fiches produites : jamais dans le dépôt
+installation/donnees/depot/*
+installation/donnees/resultats/*
+!installation/donnees/depot/.gitkeep
+!installation/donnees/resultats/.gitkeep

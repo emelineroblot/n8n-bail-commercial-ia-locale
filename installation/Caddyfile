@@ -1,0 +1,11 @@
+# Seul point d'entrée depuis le poste (127.0.0.1). Relais uniquement : aucun appel sortant.
+{
+	auto_https off
+	admin off
+	persist_config off
+}
+
+# Éditeur n8n local
+:5679 {
+	reverse_proxy n8n:5678
+}
