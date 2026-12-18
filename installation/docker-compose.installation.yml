@@ -1,6 +1,6 @@
 # Installation (EN LIGNE, une seule fois) : téléchargement du modèle d'IA dans le volume partagé.
 #   docker compose -f docker-compose.installation.yml --env-file .env run --rm modeles
-# Les images se téléchargent par `docker compose --env-file .env --profile verification pull` et `build`.
+# Les images se téléchargent par `docker compose --env-file .env --profile verification pull --ignore-buildable` et `build`.
 # Seul ce compose a un accès sortant ; il ne lit aucun bail.
 name: bail-ia-installation
 

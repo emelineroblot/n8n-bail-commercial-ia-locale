@@ -69,6 +69,7 @@ Pourquoi Mistral Nemo : au banc d'essai, il a relevé 52 valeurs justes sur 52 ;
 
 ## Limites connues
 
+- **Le droit change, les règles ne se mettent pas à jour seules.** Celles du kit tiennent compte de la loi du 26 mai 2026 sur les baux commerciaux, à la date du 18 décembre 2026 (voir [`regles/`](regles#ce-que-change-la-loi-du-26-mai-2026)). À vous de les tenir à jour.
 - **Des faux écarts sont possibles sur de vrais baux.** Le zéro faux écart vaut pour les baux d'essai, sur lesquels la comparaison a été réglée. Sur des baux réels, attendez-vous à des écarts « à surveiller » superflus, à écarter à la relecture. Mettez vos tolérances dans les `variantes_admises` de vos clauses de référence ([`grille/`](grille)).
 - **L'IA ne calcule pas : c'est le programme.** Le dépôt en mois de loyer, les échéances, la vérification des pages sont faits par le programme. Dans les essais, l'IA signalait un dépôt de trois mois exactement comme excessif tant qu'on ne lui donnait pas le calcul.
 - **Une clause « à choix » sans code court n'est pas toujours vérifiable par la citation** : pour le sens de l'indexation, l'IA peut citer le début de l'article sans que rien ne contredise sa réponse. Les filets : la règle du cabinet, la comparaison au modèle et votre relecture.
@@ -79,9 +80,9 @@ Pourquoi Mistral Nemo : au banc d'essai, il a relevé 52 valeurs justes sur 52 ;
 
 ## Aller plus loin
 
-Pour mes clients, je livre ce système avec une interface de relecture au nom du cabinet : le bail qui s'ouvre à la page de chaque citation, les écarts à confirmer ou écarter, les corrections tracées, la fiche validée en PDF et les échéances qui partent dans l'agenda du cabinet. Et surtout, les règles et la comparaison réglées sur vos propres modèles de bail.
+Je peux mettre ce système en place chez vous, avec l'interface de relecture montrée dans la vidéo : le bail qui s'ouvre à la page de chaque citation, les écarts à confirmer ou écarter, les corrections tracées, la fiche validée et les échéances dans l'agenda. Et surtout, avec les règles et la comparaison réglées sur vos propres modèles de bail.
 
-Vous voulez savoir si c'est utile chez vous ? Je propose un **diagnostic gratuit de 30 minutes** : [prendre rendez-vous](https://emdigital.fr/?utm_source=github&utm_medium=readme&utm_campaign=2027-01-07-ia-revue-bail-commercial).
+Vous voulez savoir si c'est utile chez vous ? Je propose un **diagnostic gratuit de 30 minutes** : [prendre rendez-vous](https://tidycal.com/emelineroblot/30-minute-meeting?utm_source=github&utm_medium=readme&utm_campaign=ia-revue-bail-commercial).
 
 ## Licence
 
