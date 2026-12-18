@@ -32,4 +32,14 @@ Le fichier [`regles.json`](regles.json) est recopié tel quel en tête du nœud 
 
 Gardez `regles.json` à jour en même temps : c'est la trace lisible de vos règles.
 
-> **Je ne suis pas avocate.** Les explications citent des articles du Code de commerce (L. 145-4, L. 145-38, L. 145-40, L. 145-41) et une jurisprudence de la Cour de cassation sur l'indexation à la hausse seule. Elles ont été écrites pour une démonstration, sur un cabinet fictif : **faites-les vérifier et sourcer par un avocat** avant de vous en servir, et adaptez-les aux positions de votre cabinet.
+## Ce que change la loi du 26 mai 2026
+
+La loi n° 2026-403 du 26 mai 2026, dite de simplification de la vie économique, a modifié le statut des baux commerciaux. Ce qui touche les règles ci-dessus :
+
+- **Dépôt de garantie (règle 6).** Pour un local de commerce, d'artisanat ou de services, il ne peut plus dépasser **un trimestre de loyer**, dans les baux conclus ou renouvelés depuis cette loi (article L. 145-40). Les locaux à usage exclusif de bureaux et les entrepôts n'entrent pas dans ce plafond : au-delà de deux termes, la somme produit intérêt, comme avant. La règle du cabinet (trois mois) tombe donc juste. Si vous relisez surtout des baux de commerces, passez sa gravité de « à surveiller » à « grave ».
+- **Indexation (règle 3).** Une clause « tunnel », qui limite la variation de l'indice des loyers commerciaux dans les mêmes proportions à la hausse et à la baisse, est désormais reconnue par la loi (article L. 145-38-1). Si vous l'acceptez, ajoutez-la aux `variantes_admises` de la clause d'indexation ([`../grille/`](../grille)), pour que l'IA ne la signale pas.
+- **Ce que le kit ne vérifie pas** : le loyer payable au mois à la demande du locataire, les autres garanties (caution, garantie à première demande), elles aussi concernées par le plafond, et le délai de restitution du dépôt (trois mois après la remise des clés).
+
+Ces points viennent d'articles d'avocats et de notaires, pas du texte de la loi lui-même ; les commentateurs ne s'accordent pas sur tout (date exacte, cumul des garanties). Vérifiez-les sur [Légifrance](https://www.legifrance.gouv.fr/) avant de vous en servir : [analyse d'Arnaud Boix, avocat](https://www.village-justice.com/articles/depot-garantie-garanties-bail-commercial-attention-nouveau-regime-issu-loi-mai,60406.html), [étude Moreau, notaires](https://etudesmoreau.notaires.fr/2026/07/01/loi-simplification-baux-commerciaux-2026/), [Syage, notaires](https://syage.notaires.fr/baux-commerciaux-ce-que-change-la-loi-de-simplification-2026/).
+
+> **Je ne suis pas avocate.** Les explications citent des articles du Code de commerce (L. 145-4, L. 145-40, L. 145-41) et une jurisprudence de la Cour de cassation sur l'indexation à la hausse seule. Elles ont été écrites pour une démonstration, sur un cabinet fictif : **faites-les vérifier et sourcer par un avocat** avant de vous en servir, et adaptez-les aux positions de votre cabinet.

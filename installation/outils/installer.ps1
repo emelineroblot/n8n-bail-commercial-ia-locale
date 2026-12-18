@@ -10,7 +10,7 @@ if (Select-String -Path .env -Pattern '<' -Quiet) { throw ".env contient encore 
 New-Item -ItemType Directory -Force donnees\depot, donnees\resultats | Out-Null
 
 Write-Host "== Images (n8n, Ollama, Postgres, Caddy, Python pour la sonde)"
-docker compose --env-file .env --profile verification pull
+docker compose --env-file .env --profile verification pull --ignore-buildable
 if ($LASTEXITCODE -ne 0) { throw "Échec du téléchargement des images." }
 
 Write-Host "== Construction du lecteur (Tesseract et sa langue française)"

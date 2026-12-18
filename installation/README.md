@@ -7,14 +7,14 @@ Le principe : **on installe une fois, en ligne ; ensuite, on coupe.** Une fois l
 | Installation (une fois) | en ligne | Téléchargement des logiciels et du modèle d'IA |
 | Exploitation (tous les jours) | **hors ligne** possible | Lecture des baux, comparaison, échéances |
 
-Comptez une demi-journée pour une première installation si vous êtes à l'aise avec un terminal (la fenêtre où l'on tape des commandes). Sinon, faites-vous accompagner : voir « Aller plus loin » dans le [README principal](../README.md).
+Il faut être à l'aise avec un terminal (la fenêtre où l'on tape des commandes). Sinon, faites-vous accompagner : voir « Aller plus loin » dans le [README principal](../README.md).
 
 ## Ce qu'il faut
 
 - **Un ordinateur assez puissant**, sous Windows 10 ou 11 (ou Linux) :
   - une **carte graphique NVIDIA avec 12 Go de mémoire vidéo** : le modèle en occupe 8,7 Go pendant la lecture (mesuré sur la démo, une RTX 3060 12 Go) ;
   - **32 Go de mémoire vive** (RAM) ;
-  - une trentaine de Go libres sur le disque, par prudence (le modèle d'IA pèse à lui seul environ 7 Go).
+  - une trentaine de Go libres sur le disque, par prudence : les logiciels téléchargés occupent environ 11 Go et le modèle d'IA 7 Go, sans compter le lecteur et vos baux.
   Sans carte NVIDIA, le système fonctionne sur le processeur, mais il faut alors compter plusieurs minutes par bail (non mesuré) : retirez le bloc `deploy` du service `ollama` dans `docker-compose.yml`.
 - **Docker** : le logiciel qui fait tourner chaque brique du système dans sa propre boîte (un « conteneur »), sans rien installer d'autre sur l'ordinateur. Sous Windows : [Docker Desktop](https://www.docker.com/products/docker-desktop/), avec WSL 2 (proposé à l'installation), et un pilote NVIDIA à jour pour que Docker voie la carte graphique. Sous Linux : Docker Engine et le NVIDIA Container Toolkit.
 
@@ -41,7 +41,7 @@ Ce que le système fait tourner, une fois installé :
    - sous Linux, les mêmes étapes à la main :
      ```
      mkdir -p donnees/depot donnees/resultats
-     docker compose --env-file .env --profile verification pull
+     docker compose --env-file .env --profile verification pull --ignore-buildable
      docker compose --env-file .env build
      docker compose -f docker-compose.installation.yml --env-file .env run --rm modeles
      ```
